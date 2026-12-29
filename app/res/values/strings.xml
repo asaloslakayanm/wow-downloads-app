@@ -1,2 +1,3 @@
 <resources><string name="app_name">Wow Downloads</string>
-<string name="update_base" translatable="false">https://github.com/asaloslakayanm/wow-downloads-app</string></resources>
+<string name="update_base" translatable="false">https://github.com/asaloslakayanm/wow-downloads-app</string>
+<bool name="allow_http">false</bool></resources>

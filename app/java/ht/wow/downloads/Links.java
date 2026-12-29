@@ -14,14 +14,22 @@ final class Links {
     private static final Pattern CONTENT = Pattern.compile("content\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.CASE_INSENSITIVE);
     private static final Pattern OG = Pattern.compile("(?:property|name)\\s*=\\s*[\"'](?:og:image(?::secure_url|:url)?|twitter:image)[\"']", Pattern.CASE_INSENSITIVE);
 
+    /** Vre sèlman nan tès lokal yo. */
+    static volatile boolean allowHttp;
+
+    /** Toujou pase pa yon koneksyon ki chifre. */
+    static String secure(String u) {
+        return allowHttp || !u.regionMatches(true, 0, "http://", 0, 7) ? u : "https://" + u.substring(7);
+    }
+
     /** Jwenn premye lyen ki nan yon tèks yo pataje. */
     static String find(String text) {
         if (text == null) return "";
         String t = text.trim();
         if (t.startsWith("data:image/")) return t;
         Matcher m = URL.matcher(t);
-        if (m.find()) return unwrap(m.group().replaceAll("[).,;!]+$", ""));
-        if (t.matches("(?i)[a-z0-9-]+(\\.[a-z0-9-]+)+(/\\S*)?")) return unwrap("https://" + t);
+        if (m.find()) return secure(unwrap(m.group().replaceAll("[).,;!]+$", "")));
+        if (t.matches("(?i)[a-z0-9-]+(\\.[a-z0-9-]+)+(/\\S*)?")) return secure(unwrap("https://" + t));
         return "";
     }
 

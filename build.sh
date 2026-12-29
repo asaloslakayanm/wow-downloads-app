@@ -26,6 +26,7 @@ python3 tools/pack.py ytdlp $W/wheels $W/assets/ytdlp.bin $W/assets/ytdlp_versio
 
 rm -rf $W/res; cp -r app/res $W/res
 [ -z "${UPDATE_BASE:-}" ] || sed -i "s#https://github.com/[^<]*#$UPDATE_BASE#" $W/res/values/strings.xml
+[ -z "${TEST_ABI:-}" ] || sed -i 's#"allow_http">false#"allow_http">true#' $W/res/values/strings.xml # tès lokal yo sèlman
 "$BT/aapt2" compile --dir $W/res -o $W/res.zip
 "$BT/aapt2" link -o $W/base.apk -I "$JAR" --manifest app/AndroidManifest.xml --java $W/gen -A $W/assets -0 bin \
   --min-sdk-version 24 --target-sdk-version 34 --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-1.0}" --auto-add-overlay $W/res.zip
@@ -36,12 +37,29 @@ KEY="${KEYSTORE:-wow.keystore}"
 if [ ! -f "$KEY" ]; then
   keytool -genkeypair -keystore "$KEY" -storepass "${KEY_PASS:-wowdownloads}" -keypass "${KEY_PASS:-wowdownloads}" -alias wow -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Wow Downloads"
 fi
+# libwebp ak paj 16 KB, pou nouvo telefòn yo (kòd ofisyèl Google, v1.6.0)
+NDK="${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* | sort -V | tail -1)}"
+WEBP_COMMIT=4fa21912338357f89e4fd51cf2368325b59e9bd9
+if [ ! -d $W/libwebp ]; then
+  git init -q $W/libwebp
+  git -C $W/libwebp fetch -q --depth 1 https://github.com/webmproject/libwebp $WEBP_COMMIT
+  git -C $W/libwebp checkout -q FETCH_HEAD
+fi
+webp() { # $1 = ABI
+  cmake -S $W/libwebp -B $W/webp-$1 -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=$1 -DANDROID_PLATFORM=android-24 \
+    -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -s" -DWEBP_BUILD_LIBWEBPMUX=ON \
+    -DWEBP_BUILD_{ANIM_UTILS,CWEBP,DWEBP,GIF2WEBP,IMG2WEBP,VWEBP,WEBPINFO,WEBPMUX,EXTRAS}=OFF > /dev/null
+  cmake --build $W/webp-$1 -j"$(nproc)" --target webp libwebpmux sharpyuv > /dev/null
+  mkdir -p $W/webp-out/$1; find $W/webp-$1 -name 'lib*.so' -exec cp {} $W/webp-out/$1/ \;; ls $W/webp-out/$1
+}
+
 for pair in arm64-v8a:WowDownloads armeabi-v7a:WowDownloads-ansyen ${TEST_ABI:+x86_64:test-x86_64}; do
   abi=${pair%%:*}; name=${pair##*:}
+  FRESH=''; [ $abi = armeabi-v7a ] || { webp $abi; FRESH=$W/webp-out/$abi; }
   L=$W/apk/lib/$abi; rm -rf $W/apk; mkdir -p $L
   cp "$E_DIR"/library/src/main/jniLibs/$abi/{libpython.so,libqjs.so} "$E_DIR"/ffmpeg/src/main/jniLibs/$abi/{libffmpeg.so,libffprobe.so} $L/
   python3 tools/pack.py repack "$E_DIR"/library/src/main/jniLibs/$abi/libpython.zip.so $L/libpython.zip.so
-  python3 tools/pack.py repack "$E_DIR"/ffmpeg/src/main/jniLibs/$abi/libffmpeg.zip.so $L/libffmpeg.zip.so
+  python3 tools/pack.py repack "$E_DIR"/ffmpeg/src/main/jniLibs/$abi/libffmpeg.zip.so $L/libffmpeg.zip.so $FRESH
   cp $W/base.apk $W/u.apk; cp $W/dex/classes.dex $W/apk/
   (cd $W/apk && zip -q -D -r ../u.apk classes.dex lib)
   "$BT/zipalign" -f 4 $W/u.apk $W/a.apk

@@ -78,7 +78,7 @@ Older 32-bit phone: [other version](https://github.com/asaloslakayanm/wow-downlo
 
 GPL-3.0 ([LICENSE](LICENSE)). Built with [yt-dlp](https://github.com/yt-dlp/yt-dlp), FFmpeg, Python and QuickJS, packaged by [youtubedl-android](https://github.com/yausername/youtubedl-android).
 
-Build it yourself (JDK 17, Python 3, Android SDK): `ANDROID_HOME=/path/to/sdk ./build.sh`
+Build it yourself (JDK 17, Python 3, CMake, Android SDK + NDK): `ANDROID_HOME=/path/to/sdk ./build.sh`
 
 APKs published here are signed with this certificate (SHA-256):
 

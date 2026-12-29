@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         Store.init(this);
+        Links.allowHttp = getResources().getBoolean(R.bool.allow_http);
         FrameLayout root = new FrameLayout(this);
         ui = new WebView(this);
         setupUi();
@@ -154,7 +155,12 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String scheme = r.getUrl().getScheme();
-                return !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
+                if ("https".equalsIgnoreCase(scheme)) return false;
+                if (!"http".equalsIgnoreCase(scheme)) return true;
+                String u = r.getUrl().toString(), safe = Links.secure(u);
+                if (safe.equals(u)) return false;
+                if (r.isForMainFrame()) v.loadUrl(safe);
+                return true;
             }
             @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { if (!address.hasFocus()) address.setText(url); }
         });
@@ -219,7 +225,7 @@ public class MainActivity extends Activity {
             toast(t("perm"));
             return;
         }
-        DownloadService.enqueue(this, url, referer == null ? "" : referer, kind, quality);
+        DownloadService.enqueue(this, Links.secure(url), referer == null ? "" : referer, kind, quality);
         toast(t("begun"));
     }
 

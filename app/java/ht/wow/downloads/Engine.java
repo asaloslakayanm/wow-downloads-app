@@ -53,6 +53,7 @@ final class Engine {
     }
 
     private Engine(Context c) {
+        Links.allowHttp = c.getResources().getBoolean(R.bool.allow_http);
         app = c;
         prefs = c.getSharedPreferences("engine", Context.MODE_PRIVATE);
         base = new File(c.getNoBackupFilesDir(), "engine");
@@ -290,7 +291,7 @@ final class Engine {
             if (page == null) return;
             stopIfCanceled(it);
             String og = Links.ogImage(page);
-            if (!og.isEmpty() && grab(it, new URL(new URL(it.url), og).toString(), dir, changed) == null) return;
+            if (!og.isEmpty() && grab(it, Links.secure(new URL(new URL(it.url), og).toString()), dir, changed) == null) return;
         }
         stopIfCanceled(it);
         prepare();
