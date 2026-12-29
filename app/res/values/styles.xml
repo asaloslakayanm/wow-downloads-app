@@ -1,0 +1,10 @@
+<resources>
+    <color name="ic_bg">#FFFFFF</color>
+    <style name="WowTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#0A4DFF</item>
+        <item name="android:colorAccent">#0A4DFF</item>
+        <item name="android:statusBarColor">#FF0B0B0D</item>
+        <item name="android:navigationBarColor">#FF0B0B0D</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>
